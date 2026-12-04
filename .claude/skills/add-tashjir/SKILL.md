@@ -83,6 +83,13 @@ await p.waitForTimeout(800);await p.screenshot({path:'<scratchpad>/check.png',fu
 
 Confirm: the subject page shows "تم التشجير" on that lesson, the tree opens, and nothing is cut off. Fix and re-run with `--replace` if not.
 
-## Step 6: deliver
+## Step 6: deliver (always to main)
 
-Commit on the working branch with a message like `Add tashjir: <subject>, lesson <n>`, push, and tell the user which lesson is now done and which are still missing. The service worker is network-first, so no cache bump is needed. Do not open a PR unless asked.
+The user's standing instruction: **after building, always push the tashjir to `main`** (the app is published from main with GitHub Pages, so this is what makes it live). Do not wait to be asked and do not open a PR.
+
+1. Commit with a message like `Add tashjir: <subject>, lesson <n>`.
+2. `git fetch origin main`, then bring main's latest into the working branch (`git merge --no-edit origin/main`; never force-push, never rewrite history). Re-run `status.js` if a merge touched `index.html`.
+3. Push: `git push origin HEAD:main` (retry network errors up to 4 times with backoff), and also push the working branch.
+4. Tell the user which lesson is now live and which are still missing.
+
+The service worker is network-first, so no cache bump is needed.
