@@ -41,6 +41,7 @@ Then reply with a **reading report**, before building anything, in this shape:
 - **Read from your input**: what the input is (type, pages/images count, language), and how legible it was. Quote anything you were unsure of (blurry words, cut-off lines) instead of guessing.
 - **Detected**: subject, lesson number, title, each with where it came from (e.g. "title: top of the page") and a status: ✅ read directly, 🟡 inferred / proposed, ❌ not found.
 - **Outline preview**: the main headings you found (top-level branches only), so the user can see you understood the structure.
+- **Summary plan**: say that the build will include both versions (full tree + one-page summary), or that the lesson is short enough for the summary to be the same file as the full lesson (decided with `fit.js` after the full tree is built).
 - **Verdict**: if every field is ✅ or an acceptable 🟡 and nothing is unreadable, say plainly "We're good" and ask only for a go-ahead (a bare "yes" is enough). Otherwise list exactly what is missing or unclear, as short numbered questions, so the user can answer in one reply.
 
 Then **stop and wait**. Do not build the tree, write files or call `insert.js` until the user confirms or completes the missing fields. If their reply still leaves a gap, report again what is left, briefly. Never guess the subject or lesson number.
@@ -110,6 +111,6 @@ The user's standing instruction: **after building, always push the tashjir to `m
 1. Commit with a message like `Add tashjir: <subject>, lesson <n>`.
 2. `git fetch origin main`, then bring main's latest into the working branch (`git merge --no-edit origin/main`; never force-push, never rewrite history). Re-run `status.js` if a merge touched `index.html`.
 3. Push: `git push origin HEAD:main` (retry network errors up to 4 times with backoff), and also push the working branch.
-4. Tell the user which lesson is now live and which are still missing.
+4. Tell the user which lesson is now live, whether it got a written summary or the summary is the same file as the full lesson (with the `fit.js` percentages), and which lessons are still missing.
 
 The service worker is network-first, so no cache bump is needed.
