@@ -44,12 +44,13 @@ const nWeeks = head[2] ? head[2].split(",").length : 0;
 /* 3) construire le texte du cours (une branche par ligne, comme l'existant) */
 const q = s => JSON.stringify(s);
 const body = t.tree.map(b => "      " + JSON.stringify(b)).join(",\n");
-const lesson = "    " + no + ":{title:" + q(t.title.trim()) + ", tree:[\n" + body + "\n    ]}";
+const sumPart = Array.isArray(t.summary) && t.summary.length ? ", summary:[\n" + t.summary.map(b => "      " + JSON.stringify(b)).join(",\n") + "\n    ]" : "";
+const lesson = "    " + no + ":{title:" + q(t.title.trim()) + ", tree:[\n" + body + "\n    ]" + sumPart + "}";
 
 const exists = new RegExp("\\n    " + no + ":\\{title:").test(block);
 if (exists && !replace) die("le cours " + no + " existe déjà pour " + sid + " (ajouter --replace pour l'écraser)");
 if (exists) {
-  const re = new RegExp("\\n    " + no + ":\\{title:[\\s\\S]*?\\n    \\]\\}");
+  const re = new RegExp("\\n    " + no + ":\\{title:[\\s\\S]*?\\n    \\]\\}(?=,?\\n    \\d+:\\{title:|,?\\n  \\}\\})");
   block = block.replace(re, () => "\n" + lesson);
 } else {
   const tail = block.lastIndexOf("\n  }}");
