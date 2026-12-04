@@ -1,6 +1,6 @@
 ---
 name: add-tashjir
-description: Add a tashjir (تشجير, a tree diagram / mind map of one lesson) to the Albaji Courses Year 2 app. Use when the user says "add a tashjir", gives lesson notes, a transcript, a photo or a PDF of a course, or asks which tashjirs are missing. Reports the missing ones, asks for the exact inputs, builds the tree, inserts it in index.html, and verifies it is displayed in its place.
+description: Add a tashjir (تشجير, a tree diagram / mind map of one lesson) to the Albaji Courses Year 2 app. Use when the user says "add a tashjir", sends lesson notes, a transcript, a screenshot, a photo or a PDF of a course, or asks which tashjirs are missing. Reads the input first and reports what it understood (subject, lesson, title) for confirmation, then builds the tree, inserts it in index.html, and verifies it is displayed.
 ---
 
 # add-tashjir
@@ -19,19 +19,27 @@ node .claude/skills/add-tashjir/status.js
 
 Show the user the missing lessons (subject, lesson number, week). If they already named the lesson, skip to step 2.
 
-## Step 2: ask for these inputs (and only these)
+## Step 2: take the content, read it, and confirm before building
 
-Ask for everything in one message, in this form:
+The user's first message may be just the content (screenshot, photo, PDF, notes, transcript) with no other detail. Do not ask for the fields up front. **Read the content first**, then infer everything you can from it.
 
+Fields to determine:
 1. **Subject**: one of `usul` (أصول الفقه), `mustalah` (مصطلح الحديث), `tajwid` (التجويد), `tawhid` (التوحيد والعقيدة), `nahw` (النحو), `tazkiya` (التزكية والأخلاق), `fiqh` (الفقه).
-2. **Lesson number**: the number from the status list (not the week number).
-3. **Lesson title** in Arabic, short (optional: if absent, derive one from the content and tell the user).
-4. **The lesson content**, in any form: pasted notes, a transcript, a photo, a PDF, the book pages. Read images/PDFs yourself.
-5. **Optional**: what to stress, what to leave out, and whether this replaces an existing tashjir.
+2. **Lesson number**: the app's number (from the status list), not the week number. If the content shows a lesson/week number or date, map it with `status.js` (it prints lesson number and week for each missing lesson). If several lessons are missing for that subject and the content doesn't say which, that is a gap.
+3. **Lesson title** in Arabic. Take it from the content if shown; otherwise propose one derived from the content and mark it "proposed".
+4. **Content**: what you read, summarised.
+5. **Replace or new**: whether a tashjir already exists for that lesson (check `status.js`); if it does, flag it and ask whether to replace.
 
-If 1 or 2 is ambiguous, ask. Do not guess which lesson.
+Then reply with a **reading report**, before building anything, in this shape:
 
-## Step 3: build the tree
+- **Read from your input**: what the input is (type, pages/images count, language), and how legible it was. Quote anything you were unsure of (blurry words, cut-off lines) instead of guessing.
+- **Detected**: subject, lesson number, title, each with where it came from (e.g. "title: top of the page") and a status: ✅ read directly, 🟡 inferred / proposed, ❌ not found.
+- **Outline preview**: the main headings you found (top-level branches only), so the user can see you understood the structure.
+- **Verdict**: if every field is ✅ or an acceptable 🟡 and nothing is unreadable, say plainly "We're good" and ask only for a go-ahead (a bare "yes" is enough). Otherwise list exactly what is missing or unclear, as short numbered questions, so the user can answer in one reply.
+
+Then **stop and wait**. Do not build the tree, write files or call `insert.js` until the user confirms or completes the missing fields. If their reply still leaves a gap, report again what is left, briefly. Never guess the subject or lesson number.
+
+## Step 3: build the tree (only after the user confirmed step 2)
 
 Write the tree to a scratch JSON file (outside the repo), `{"title": "...", "tree": [...]}`.
 
