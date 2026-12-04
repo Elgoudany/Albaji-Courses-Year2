@@ -35,10 +35,10 @@ let block = html.slice(start, end);
 const head = block.match(/^\{id:"[^"]+", name:"([^"]+)", weeks:\[([\d,]*)\], tashjirs:\{/);
 if (!head) die("bloc de matière illisible");
 const nWeeks = head[2] ? head[2].split(",").length : 0;
-{ /* nombre de cours existants = weeks + 1 par semaine écoulée depuis la semaine 5 */
-  const ws = new Function(html.slice(html.indexOf("const WEEK_REF"), html.indexOf("const SUBJECTS")) + "const t=new Date();return Math.min(LAST_WEEK,Math.max(WEEK_REF.week,WEEK_REF.week+Math.floor((Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-Date.UTC(WEEK_REF.y,WEEK_REF.m,WEEK_REF.d))/604800000)));")();
-  const total = nWeeks + Math.max(0, ws - 5);
-  if (+no > total) console.warn("Attention: " + head[1] + " n'a que " + total + " cours à ce jour; le cours " + no + " ne s'affichera pas avant la semaine " + (5 + (+no - nWeeks)) + ".");
+{ /* nombre de cours déjà débloqués, avec la logique de l'application */
+  const ia = html.indexOf("const WEEK_REF"), ib = html.indexOf("const $ = id"), ic = html.indexOf("function currentWeek"), id = html.indexOf("function stats");
+  const total = new Function(html.slice(ia, ib) + html.slice(ic, id) + "return lessonsOf(SUBJECTS.find(x=>x.id===" + JSON.stringify(sid) + ")).length;")();
+  if (+no > total) console.warn("Attention: " + head[1] + " n'a que " + total + " cours débloqués à ce jour; le cours " + no + " ne s'affichera dans l'application qu'à son déblocage.");
 }
 
 /* 3) construire le texte du cours (une branche par ligne, comme l'existant) */

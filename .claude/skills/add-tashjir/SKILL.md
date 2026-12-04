@@ -11,13 +11,19 @@ The app is a single static page, `index.html`. All data lives in the `SUBJECTS` 
 `{id, name, weeks:[...], tashjirs:{ <lessonNo>:{title, tree:[...]} }}`.
 A lesson shows as "تم التشجير" as soon as `tashjirs[lessonNo]` exists. Nothing else to wire.
 
+## Unlock schedule (how lessons appear in the app)
+
+A new lesson per subject appears every week, **at midnight on that subject's weekday** (`SCHEDULE_DAY` in `index.html`):
+Mon مصطلح الحديث (mustalah), Tue التجويد (tajwid), Wed التوحيد والعقيدة (tawhid), Thu النحو (nahw), Fri التزكية والأخلاق (tazkiya), Sat الفقه (fiqh), Sun أصول الفقه (usul).
+Weeks start on Monday. A lesson that is not unlocked yet is not in the app and is **not counted as missing**; `status.js` lists it separately with its unlock date. If a lesson is built before it unlocks, it is stored but only displays on its day.
+
 ## Step 1: show the state
 
 ```bash
 node .claude/skills/add-tashjir/status.js
 ```
 
-Show the user the missing lessons (subject, lesson number, week). If they already named the lesson, skip to step 2.
+Show the user the missing lessons (subject, lesson number, week), and the lessons still locked with their unlock day. `status.js --date YYYY-MM-DD` simulates another day. If they already named the lesson, skip to step 2.
 
 ## Step 2: take the content, read it, and confirm before building
 

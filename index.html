@@ -200,6 +200,8 @@ const ROOT_TITLE = "دروس السنة الثانية";
 /* الأسبوع الحالي: الأسبوع 5 يبدأ يوم الإثنين 2 نوفمبر 2026 (فالأسبوع 7 يبدأ الإثنين 16 نوفمبر)، ثم يزيد الرقم كل 7 أيام حتى آخر أسبوع في السنة */
 const WEEK_REF = {week:5, y:2026, m:10, d:2};
 const LAST_WEEK = 30;
+/* يوم نزول درس كل مادة في الأسبوع (0 = الإثنين ... 6 = الأحد). يظهر درس الأسبوع الحالي عند منتصف ليل هذا اليوم */
+const SCHEDULE_DAY = {mustalah:0, tajwid:1, tawhid:2, nahw:3, tazkiya:4, fiqh:5, usul:6};
 
 /* weeks: أسبوع كل درس إلى حدود الأسبوع 5، وبعده يضاف درس واحد لكل أسبوع تلقائيا.
    tashjirs: التشجيرات المنجزة بحسب رقم الدرس. [النص، النوع، الفروع]؛ النوع h عنوان، x مثال */
@@ -2151,9 +2153,19 @@ function currentWeek(){
   const w=WEEK_REF.week+Math.floor((a-b)/604800000);
   return Math.min(LAST_WEEK,Math.max(WEEK_REF.week,w));
 }
+function unlockedWeek(s){
+  const t=new Date();
+  const a=Date.UTC(t.getFullYear(),t.getMonth(),t.getDate());
+  const b=Date.UTC(WEEK_REF.y,WEEK_REF.m,WEEK_REF.d);
+  const days=Math.floor((a-b)/86400000);
+  const raw=WEEK_REF.week+Math.floor(days/7);
+  const dayIdx=((days%7)+7)%7;
+  const w=dayIdx>=(SCHEDULE_DAY[s.id]||0)?raw:raw-1;
+  return Math.min(LAST_WEEK,Math.max(WEEK_REF.week,w));
+}
 function lessonsOf(s){
   const ws=s.weeks.slice();
-  for(let w=WEEK_REF.week+1;w<=currentWeek();w++)ws.push(w);
+  for(let w=WEEK_REF.week+1;w<=unlockedWeek(s);w++)ws.push(w);
   return ws.map((w,i)=>({no:i+1,week:w,t:s.tashjirs[i+1]||null}));
 }
 function stats(s){const L=lessonsOf(s);return {total:L.length,done:L.filter(x=>x.t).length};}
