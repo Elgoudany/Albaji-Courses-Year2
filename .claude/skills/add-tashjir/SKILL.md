@@ -47,7 +47,7 @@ Then **stop and wait**. Do not build the tree, write files or call `insert.js` u
 
 ## Step 3: build the tree (only after the user confirmed step 2)
 
-Write the tree to a scratch JSON file (outside the repo), `{"title": "...", "tree": [...], "summary": [...]}`. Both trees use the same node format. `summary` is mandatory (see "The one-page summary" below).
+Write the tree to a scratch JSON file (outside the repo), `{"title": "...", "tree": [...], "summary": [...]}`. Both trees use the same node format. `summary` is required unless the full tree already fits one readable page (see "The one-page summary" below).
 
 Node format, same as the existing data: `["النص", kind, children]`
 - `["نص"]`: plain leaf or point.
@@ -63,14 +63,18 @@ Rules, to match the existing tashjirs (open one of them in `index.html` for the 
 - End with a summary branch (خلاصة ...) when the lesson has one.
 - Depth rarely beyond 5.
 
-### The one-page summary (`summary`)
+### The summary (`summary`) and the two modes of the app
 
-The app has a "ملخص صفحة واحدة" button that exports one A4 page. It uses the lesson's `summary` tree, so write a real summary, not a copy of the full tree:
+The app has two modes, chosen on the front page: **الملخصات** (summaries) and **الدروس المفصلة** (full lessons). Each lesson has two PDFs, from the lesson page, the subject page, "تحديد وتحميل" and "تحميل الكل" (all show pages and approximate MB before downloading).
+- Full mode shows/exports `tree`.
+- Summary mode shows/exports `summary` when the lesson has one; **otherwise it is the same file as the full lesson** (the app labels it "الملخص = الدرس نفسه"). Nothing is cut automatically.
+
+So for each new lesson decide whether it needs a written summary: run `node .claude/skills/add-tashjir/fit.js <subject-id> <lesson-no>` after inserting the full tree. If it says "OK une page" (62% or more), no summary is needed. If "TROP PETIT", write one:
 - Same node format as `tree`, about **25 to 45 nodes**, depth 3 at most, no `"x"` example nodes (a short verse or phrase may stay inside a leaf).
 - Keep: definitions, the lists and categories, the rulings with their key condition, the main disagreement and the chosen view, and the mnemonic or the summary line of the lesson.
 - Shorten each leaf to a short phrase (aim under about 12 words); drop explanations, I'rab details, long hadiths and anecdotes.
 - Same Arabic wording as the full tree, never new content.
-- Check with `node .claude/skills/add-tashjir/outline.js <subject-id> <lesson-no>` that it is stored (the title line shows "a déjà un résumé").
+- Check with `fit.js` that the summary gives 62% or more, and with `outline.js <subject-id> <lesson-no>` that it is stored (the title line shows "a déjà un résumé").
 - To add or replace the summary of an existing lesson: `node .claude/skills/add-tashjir/set-summary.js <subject-id> <lesson-no> <summary.json>` (the file holds just the summary array).
 
 ## Step 4: insert
@@ -88,7 +92,7 @@ The script validates the JSON, stores the optional `summary` next to the tree, r
 node .claude/skills/add-tashjir/status.js    # the lesson must no longer be listed as missing
 ```
 
-Then render it with Playwright (preinstalled) and look at the screenshot (also click "ملخص صفحة واحدة" on the lesson page and check that it gives one page that is readable):
+Then render it with Playwright (preinstalled) and look at the screenshot (also open the lesson in both modes, click "تحميل الملخص PDF" and check that it gives one readable page):
 
 ```js
 const {chromium}=require('playwright');
