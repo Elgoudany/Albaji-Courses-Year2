@@ -2531,8 +2531,15 @@ let toastT;
 function toast(msg,ms){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastT);if(ms)toastT=setTimeout(()=>t.classList.remove("on"),ms);}
 
 let downloadsP=null;
+/* تحميل عادي من المتصفح (عند فتح الصفحة خارج claude.ai) */
+const browserDownloads={save:async({filename,data})=>{
+  const url=URL.createObjectURL(data);
+  const a=document.createElement("a");a.href=url;a.download=filename;a.style.display="none";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}};
 function getDownloads(){
-  if(!downloadsP){downloadsP=(window.claude&&typeof window.claude.use==="function")?window.claude.use("downloads").catch(()=>null):Promise.resolve(null);}
+  if(!downloadsP){downloadsP=((window.claude&&typeof window.claude.use==="function")?window.claude.use("downloads").catch(()=>null):Promise.resolve(null)).then(d=>d||browserDownloads);}
   return downloadsP;
 }
 
