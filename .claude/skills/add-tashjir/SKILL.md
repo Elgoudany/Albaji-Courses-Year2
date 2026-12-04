@@ -1,0 +1,80 @@
+---
+name: add-tashjir
+description: Add a tashjir (تشجير, a tree diagram / mind map of one lesson) to the Albaji Courses Year 2 app. Use when the user says "add a tashjir", gives lesson notes, a transcript, a photo or a PDF of a course, or asks which tashjirs are missing. Reports the missing ones, asks for the exact inputs, builds the tree, inserts it in index.html, and verifies it is displayed in its place.
+---
+
+# add-tashjir
+
+**What a tashjir is:** a tree diagram of one lesson (root = lesson title, branches = headings, leaves = points, examples marked separately). In English: *tree diagram* / *mind map*.
+
+The app is a single static page, `index.html`. All data lives in the `SUBJECTS` array:
+`{id, name, weeks:[...], tashjirs:{ <lessonNo>:{title, tree:[...]} }}`.
+A lesson shows as "تم التشجير" as soon as `tashjirs[lessonNo]` exists. Nothing else to wire.
+
+## Step 1: show the state
+
+```bash
+node .claude/skills/add-tashjir/status.js
+```
+
+Show the user the missing lessons (subject, lesson number, week). If they already named the lesson, skip to step 2.
+
+## Step 2: ask for these inputs (and only these)
+
+Ask for everything in one message, in this form:
+
+1. **Subject**: one of `usul` (أصول الفقه), `mustalah` (مصطلح الحديث), `tajwid` (التجويد), `tawhid` (التوحيد والعقيدة), `nahw` (النحو), `tazkiya` (التزكية والأخلاق), `fiqh` (الفقه).
+2. **Lesson number**: the number from the status list (not the week number).
+3. **Lesson title** in Arabic, short (optional: if absent, derive one from the content and tell the user).
+4. **The lesson content**, in any form: pasted notes, a transcript, a photo, a PDF, the book pages. Read images/PDFs yourself.
+5. **Optional**: what to stress, what to leave out, and whether this replaces an existing tashjir.
+
+If 1 or 2 is ambiguous, ask. Do not guess which lesson.
+
+## Step 3: build the tree
+
+Write the tree to a scratch JSON file (outside the repo), `{"title": "...", "tree": [...]}`.
+
+Node format, same as the existing data: `["النص", kind, children]`
+- `["نص"]`: plain leaf or point.
+- `["نص","h",[...]]`: heading with children (kind `h`).
+- `["نص","x"]`: example (kind `x`), always a leaf.
+
+Rules, to match the existing tashjirs (open one of them in `index.html` for the style, e.g. `usul` lesson 3):
+- Arabic only, the user's own vocabulary from the source. Never add content the source does not contain.
+- Top-level branches = the lesson's main headings (they get the 5 branch colors automatically). Usually 3 to 8.
+- One idea per node, short; keep a definition as one node, with its sub-points as children.
+- Quran verses as ﴿...﴾, hadith as «...», keep the source wording.
+- Put examples in `"x"` nodes right after the point they illustrate.
+- End with a summary branch (خلاصة ...) when the lesson has one.
+- Depth rarely beyond 5.
+
+## Step 4: insert
+
+```bash
+node .claude/skills/add-tashjir/insert.js <subject-id> <lesson-no> <file.json>            # new
+node .claude/skills/add-tashjir/insert.js <subject-id> <lesson-no> <file.json> --replace  # overwrite existing
+```
+
+The script validates the JSON, refuses to overwrite without `--replace`, inserts at the right place in the right subject, and checks that the page script still evaluates and contains the lesson. Add `--dry` to test without writing.
+
+## Step 5: verify it is displayed in its place
+
+```bash
+node .claude/skills/add-tashjir/status.js    # the lesson must no longer be listed as missing
+```
+
+Then render it with Playwright (preinstalled) and look at the screenshot:
+
+```js
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1100,height:900}});
+await p.goto('file:///home/user/Albaji-Courses-Year2/index.html#<subject-id>-<lesson-no>');
+await p.waitForTimeout(800);await p.screenshot({path:'<scratchpad>/check.png',fullPage:true});await b.close();})();
+```
+
+Confirm: the subject page shows "تم التشجير" on that lesson, the tree opens, and nothing is cut off. Fix and re-run with `--replace` if not.
+
+## Step 6: deliver
+
+Commit on the working branch with a message like `Add tashjir: <subject>, lesson <n>`, push, and tell the user which lesson is now done and which are still missing. The service worker is network-first, so no cache bump is needed. Do not open a PR unless asked.
